@@ -41,16 +41,16 @@ type (
 	//	  0 if a == b
 	//	> 0 if a >  b
 	//
-	Cmp[K comparable] func(a, b K) int
+	Cmp[K any] func(a, b K) int
 
-	d[K comparable, V interface{}] struct { // data page
+	d[K, V any] struct { // data page
 		c int
 		d [2*kd + 1]de[K, V]
 		n *d[K, V]
 		p *d[K, V]
 	}
 
-	de[K comparable, V interface{}] struct { // d element
+	de[K, V any] struct { // d element
 		k K
 		v V
 	}
@@ -63,7 +63,7 @@ type (
 	// However, once an Enumerator returns io.EOF to signal "no more
 	// items", it does no more attempt to "resync" on tree mutation(s).  In
 	// other words, io.EOF from an Enumerator is "sticky" (idempotent).
-	Enumerator[K comparable, V interface{}] struct {
+	Enumerator[K, V any] struct {
 		err error
 		hit bool
 		i   int
@@ -74,30 +74,30 @@ type (
 	}
 
 	// Tree is a B+tree.
-	Tree[K comparable, V interface{}] struct {
+	Tree[K, V any] struct {
 		c     int
 		cmp   Cmp[K]
 		first *d[K, V]
 		last  *d[K, V]
-		r     interface{}
+		r     any
 		ver   int64
 		dPool sync.Pool
 		ePool sync.Pool
 		xPool sync.Pool
 	}
 
-	xe[K comparable] struct { // x element
-		ch interface{}
+	xe[K any] struct { // x element
+		ch any
 		k  K
 	}
 
-	x[K comparable, V interface{}] struct { // index page
+	x[K, V any] struct { // index page
 		c int
 		x [2*kx + 2]xe[K]
 	}
 )
 
-func (t *Tree[K, V]) clr(q interface{}) {
+func (t *Tree[K, V]) clr(q any) {
 	switch px := q.(type) {
 	case *x[K, V]:
 		for i := 0; i <= px.c; i++ { // Ch0 Sep0 ... Chn-1 Sepn-1 Chn
@@ -113,7 +113,7 @@ func (t *Tree[K, V]) clr(q interface{}) {
 
 // -------------------------------------------------------------------------- x
 
-func (t *Tree[K, V]) newX(ch0 interface{}) *x[K, V] {
+func (t *Tree[K, V]) newX(ch0 any) *x[K, V] {
 	r := t.xPool.Get().(*x[K, V])
 	r.x[0].ch = ch0
 	return r
@@ -130,7 +130,7 @@ func (q *x[K, V]) extract(i int) {
 	}
 }
 
-func (q *x[K, V]) insert(i int, k K, ch interface{}) *x[K, V] {
+func (q *x[K, V]) insert(i int, k K, ch any) *x[K, V] {
 	c := q.c
 	if i < c {
 		q.x[c+1].ch = q.x[c].ch
@@ -176,12 +176,12 @@ func (l *d[K, V]) mvR(r *d[K, V], c int) {
 
 // TreeNew returns a newly created, empty Tree. The compare function is used
 // for key collation.
-func TreeNew[K comparable, V interface{}](cmp Cmp[K]) *Tree[K, V] {
+func TreeNew[K, V any](cmp Cmp[K]) *Tree[K, V] {
 	return &Tree[K, V]{
 		cmp:   cmp,
-		dPool: sync.Pool{New: func() interface{} { return &d[K, V]{} }},
-		ePool: sync.Pool{New: func() interface{} { return &Enumerator[K, V]{} }},
-		xPool: sync.Pool{New: func() interface{} { return &x[K, V]{} }},
+		dPool: sync.Pool{New: func() any { return &d[K, V]{} }},
+		ePool: sync.Pool{New: func() any { return &Enumerator[K, V]{} }},
+		xPool: sync.Pool{New: func() any { return &x[K, V]{} }},
 	}
 }
 
@@ -325,7 +325,7 @@ func (t *Tree[K, V]) extract(q *d[K, V], i int) {
 	t.c--
 }
 
-func (t *Tree[K, V]) find(q interface{}, k K) (i int, ok bool) {
+func (t *Tree[K, V]) find(q any, k K) (i int, ok bool) {
 	var mk K
 	l := 0
 	switch x := q.(type) {
@@ -571,7 +571,7 @@ func (t *Tree[K, V]) Set(k K, v V) {
 }
 
 // Updater is the function of the Tree.Put upd argument.
-type Updater[V interface{}] func(oldV V, exists bool) (newV V, write bool)
+type Updater[V any] func(oldV V, exists bool) (newV V, write bool)
 
 // Put combines Get and Set in a more efficient way where the tree is walked
 // only once. The upd(ater) receives (old-value, true) if a KV pair for k
@@ -582,7 +582,7 @@ type Updater[V interface{}] func(oldV V, exists bool) (newV V, write bool)
 //
 // 	tree.Set(k, v) call conceptually equals calling
 //
-// 	tree.Put(k, func(interface{} /*K*/, bool){ return v, true })
+// 	tree.Put(k, func(oldv V, exists bool){ return v, true })
 //
 // modulo the differing return values.
 func (t *Tree[K, V]) Put(k K, upd Updater[V]) (oldV V, written bool) {

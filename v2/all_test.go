@@ -17,7 +17,7 @@ import (
 
 // ============================================================================
 
-func (t *Tree[K, V]) isNil(p interface{}) bool {
+func (t *Tree[K, V]) isNil(p any) bool {
 	switch x := p.(type) {
 	case *x[K, V]:
 		if x == nil {
@@ -35,10 +35,10 @@ func (t *Tree[K, V]) dump() string {
 	var buf bytes.Buffer
 	f := strutil.IndentFormatter(&buf, "\t")
 
-	num := map[interface{}]int{}
-	visited := map[interface{}]bool{}
+	num := map[any]int{}
+	visited := map[any]bool{}
 
-	handle := func(p interface{}) int {
+	handle := func(p any) int {
 		if t.isNil(p) {
 			return 0
 		}
@@ -52,8 +52,8 @@ func (t *Tree[K, V]) dump() string {
 		return n
 	}
 
-	var pagedump func(interface{}, string)
-	pagedump = func(p interface{}, pref string) {
+	var pagedump func(any, string)
+	pagedump = func(p any, pref string) {
 		if t.isNil(p) || visited[p] {
 			return
 		}
@@ -69,7 +69,7 @@ func (t *Tree[K, V]) dump() string {
 				}
 			}
 			f.Format("%sX#%d(%p) n %d:%d {", pref, h, x, x.c, n)
-			a := []interface{}{}
+			a := []any{}
 			for i, v := range x.x[:n] {
 				a = append(a, v.ch)
 				if i != 0 {
