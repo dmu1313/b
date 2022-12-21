@@ -3,7 +3,7 @@ module modernc.org/b
 go 1.18
 
 require (
-	modernc.org/fileutil v1.1.1
+	modernc.org/fileutil v1.1.2
 	modernc.org/mathutil v1.5.0
 	modernc.org/strutil v1.1.3
 )
