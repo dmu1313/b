@@ -30,9 +30,19 @@ if ! git fetch "$remote_name" 'refs/tags/*:refs/tags/*'; then
   exit 1
 fi
 
+# Fail rather than propagate tag deletions, since deleting release tags rewrites published history.
+missing_upstream_tags="$(comm -13 \
+  <(git ls-remote --tags "$remote_name" 'refs/tags/*' | awk '$2 !~ /\^\{\}$/ {print $2}' | sort -u) \
+  <(git for-each-ref --format='%(refname)' refs/tags | sort))"
+if [[ -n "$missing_upstream_tags" ]]; then
+  echo "Upstream no longer has tag refs present in this mirror; refusing to sync:" >&2
+  echo "$missing_upstream_tags" >&2
+  exit 1
+fi
+
 # Refuse upstream content that could add GitHub configuration or Actions to this mirror.
-if git ls-tree -r --name-only "$upstream_tip" | grep -q '^\.github/'; then
-  echo "Upstream contains a .github directory; refusing to import GitHub configuration from upstream." >&2
+if git ls-tree -r --name-only "$upstream_tip" | grep -Eq '^\.github(/|$)'; then
+  echo "Upstream contains a .github path; refusing to import GitHub configuration from upstream." >&2
   exit 1
 fi
 
