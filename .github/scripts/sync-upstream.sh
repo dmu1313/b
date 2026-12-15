@@ -41,7 +41,7 @@ if [[ -n "$missing_upstream_tags" ]]; then
 fi
 
 # Refuse upstream content that could add GitHub configuration or Actions to this mirror.
-if git ls-tree -r --name-only "$upstream_tip" | grep -Eq '^\.github(/|$)'; then
+if git ls-tree -r --name-only "$upstream_tip" | grep -E '^\.github(/|$)' >/dev/null; then
   echo "Upstream contains a .github path; refusing to import GitHub configuration from upstream." >&2
   exit 1
 fi
